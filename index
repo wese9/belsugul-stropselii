@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Belșugul Stropselii - Ghid Interactiv</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;0;1&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FBF9F4;
+            color: #4A4A4A;
+        }
+        .font-title {
+            font-family: 'IM Fell English', serif;
+        }
+        .nav-link {
+            transition: all 0.3s ease;
+            border-left: 4px solid transparent;
+        }
+        .nav-link.active {
+            background-color: #EFEAE0;
+            border-left-color: #D4A373;
+            color: #4A4A4A;
+        }
+        .nav-link:hover {
+            background-color: #EFEAE0;
+        }
+        .card {
+            background-color: #FFFFFF;
+            border: 1px solid #EAEAEA;
+            border-radius: 12px;
+            padding: 1.5rem;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+         @media (min-width: 768px) { .chart-container { height: 350px; } }
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        .modal-overlay.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-content {
+            background-color: #FFFFFF;
+            padding: 2rem;
+            border-radius: 12px;
+            max-width: 90%;
+            width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+        .modal-overlay.visible .modal-content {
+            transform: scale(1);
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="flex flex-col md:flex-row min-h-screen">
+        <aside class="w-full md:w-64 bg-[#F5F1E9] border-r border-gray-200/50 p-4 md:p-6 flex-shrink-0">
+            <h1 class="text-3xl font-title text-center md:text-left text-[#6B4F4F] mb-8">Belșugul Stropselii</h1>
+            <nav id="main-nav" class="space-y-2">
+                <a href="#prezentare" class="nav-link active flex items-center p-3 rounded-lg">
+                    <span class="mr-3">📜</span> Prezentare
+                </a>
+                <a href="#bestiar" class="nav-link flex items-center p-3 rounded-lg">
+                    <span class="mr-3">🐲</span> Bestiar
+                </a>
+                <a href="#vistierie" class="nav-link flex items-center p-3 rounded-lg">
+                    <span class="mr-3">💎</span> Vistierie
+                </a>
+                <a href="#eroi" class="nav-link flex items-center p-3 rounded-lg">
+                    <span class="mr-3">🦸</span> Eroi
+                </a>
+                <a href="#reguli" class="nav-link flex items-center p-3 rounded-lg">
+                    <span class="mr-3">📖</span> Reguli
+                </a>
+                 <a href="#harta" class="nav-link flex items-center p-3 rounded-lg">
+                    <span class="mr-3">🗺️</span> Harta
+                </a>
+            </nav>
+        </aside>
+
+        <main id="main-content" class="flex-1 p-4 md:p-8 lg:p-12 overflow-y-auto">
+        </main>
+    </div>
+
+    <div id="modal" class="modal-overlay">
+        <div class="modal-content" id="modal-content-inner">
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const data = {
+                monsters: [
+                    { name: "Balaur", strength: 15, treasure: "Cufăr cu Nestemate", count: 1, type: 'fiară', imageUrl: 'images/balaur.jpg',
+                      description: "O ființă gigantică, solzoasă, cu trei capete. E temut pentru forța sa și pentru hoția de prințese, pe care le ține în vârful celui mai înalt munte.",
+                      funFact: "Are o pasiune secretă pentru sarmalele-gigant de la nunți și detestă când cineva îi atinge colecția de păpuși de porțelan." },
+                    { name: "Căpcăun Turbat", strength: 12, treasure: "Cufăr gol", count: 2, type: 'umanoid', imageUrl: 'images/capcaun.jpg',
+                      description: "Un gigant fioros cu un singur ochi, mâncător de oameni și cu o furie incontrolabilă. Se spune că singura lui slăbiciune e ochiul, dar nimeni nu a îndrăznit să-l țintească.",
+                      funFact: "Se supără de moarte dacă-i lași chiloții murdari pe jos, e obsedat de ordine. Preferă să mănânce pizza cu de toate." },
+                    { name: "Pricolici Vrăjit", strength: 11, treasure: "Pergament de Foc (+2 Pergament)", count: 2, type: 'magic', imageUrl: 'images/pricolici.jpg',
+                      description: "Un om-lup mistic, posedat de o magie întunecată, care controlează fulgere și vânturi. Atacurile sale sunt rapide și imprevizibile.",
+                      funFact: "Mâncarea sa preferată este pizza cu de toate, dar în special salamul." },
+                    { name: "Știma Apelor", strength: 10, treasure: "Baros (+3 Armă)", count: 3, type: 'spirit', imageUrl: 'images/stima.jpg',
+                      description: "Un spirit ancestral al râurilor, alcătuit din apă și alge, care atacă prin surprindere. Atacă doar pe cei care îi tulbură apele.",
+                      funFact: "Adoră să bea apă plată și să se joace cu peștii, dar urăște apa de la robinet." },
+                    { name: "Zmeu Spadasin", strength: 9, treasure: "Baltag (+2 Armă)", count: 5, type: 'umanoid', imageUrl: 'images/zmeu.jpg',
+                      description: "O creatură umanoidă, oarbă, dar cu reflexe foarte bune. Nu te poți apropia de el fără să-l avertizezi.",
+                      funFact: "Îi place să mănânce shaorma de strigoi și să citească poezii, deși nu vede." },
+                    { name: "Urs", strength: 9, treasure: "Lopată (+1 Armă, Curăță Baricadă)", count: 5, type: 'animal', imageUrl: 'images/urs.jpg',
+                      description: "Un urs normal, dar mai mare și mai agresiv decât de obicei. Se spune că s-ar fi hrănit cu miere din peșterile din zonă și ar fi dobândit puteri magice.",
+                      funFact: "Mănâncă miere cu lingura, dar nu are răbdare să aștepte ca albinele să-i dea, așa că le fură de la stupi." },
+                    { name: "Moroi", strength: 8, treasure: "Cheie", count: 12, type: 'strigoi', imageUrl: 'images/moroi.jpg',
+                      description: "O creatură mitologică care se poate transforma în orice animal și care bea sângele oamenilor. Este extrem de viclean.",
+                      funFact: "Bea de obicei suc de roșii și urăște usturoiul, dar îi place ketchup-ul." },
+                    { name: "Strigoi", strength: 7, treasure: "Pergament de Apă (+1 Pergament)", curse: "Blestemul lui Drăculea", count: 8, type: 'strigoi', imageUrl: 'images/strigoi.jpg',
+                      description: "Un om-strigoi, bântuie cimitirele și bea sângele oamenilor. E mai slab, dar mai numeros.",
+                      funFact: "Mănâncă usturoi doar când e obligat. Adoră să vizioneze telenovele și să se plângă de viața lui." },
+                    { name: "Solomonar", strength: 6, treasure: "Pergament de Viteză", count: 4, type: 'umanoid', imageUrl: 'images/solomonar.jpg',
+                      description: "Un zmeu al furtunilor. Are o forță magică care îi permite să controleze vremea.",
+                      funFact: "Îi place să mănânce fulgere și să danseze, dar evită ploile cu grindină pentru că îl dor dinții." },
+                    { name: "Nălucă", strength: 6, treasure: "Pergament de Portal Vindecător", count: 4, type: 'spirit', imageUrl: 'images/naluca.jpg',
+                      description: "Un spirit care se ascunde prin locuri întunecate. Oricine se apropie de el este blestemat cu o teamă inexplicabilă.",
+                      funFact: "Mănâncă fum, o gâtuie, dar nu se poate opri, e dependent. " },
+                    { name: "Spiriduș", strength: 5, treasure: "Pumnal (+1 Armă)", count: 8, type: 'magic', imageUrl: 'images/spiridus.jpg',
+                      description: "O creatură mică, magică, care se ascunde și fură. Adoră să fure lucruri strălucitoare.",
+                      funFact: "Îi plac merele stricate și să colecționeze șosete desperecheate." },
+                ],
+                items: {
+                    magic: [
+                        // Căi de imagine pentru obiectele magice
+                        { name: "Pumnalul de Lașitate", bonus: "+1 Armă", skill: "Lașitate", cost: "3 Comori", imageUrl: "images/items/pumnalul-de-lasitate.jpg",
+                          description: "Un pumnal cu o lamă subțire, care se folosește în secret. Are o lamă ce devine invizibilă pentru o scurtă perioadă de timp.",
+                          origin: "Se spune că a fost creat de un asasin care-și urmărea victimele în umbre. A fost găsit într-un templu vechi, alături de o carte cu ritualuri satanice." },
+                        { name: "Toporul de Berserker", bonus: "+2 Armă", skill: "Berserker", cost: "3 Comori", imageUrl: "images/items/toporul-de-berserker.jpg",
+                          description: "Un topor masiv, făcut din os de balaur și care-i dă forță celui ce-l poartă. Lama sa e plină de sânge de balaur.",
+                          origin: "A fost făcut de un gigant care s-a luptat cu Balaurul de la capătul lumii și l-a ucis cu un topor făcut din osul său." },
+                        { name: "Lame Gemene", bonus: "+2 Armă", skill: "Ambidextrie", cost: "3 Comori", imageUrl: "images/items/lame-gemene.jpg",
+                          description: "Două săbii scurte, care se țin în ambele mâini. Fiecare lamă are o inscripție unică.",
+                          origin: "Au fost create de un spadasin care a învins un demon cu cele două săbii. " },
+                        { name: "Orbul Destinului", skill: "Împletitor de Destin", cost: "3 Comori", imageUrl: "images/items/orbul-destinului.jpg",
+                          description: "O sferă de cristal care strălucește în culori misterioase. Îți permite să vezi viitorul, dar doar pentru o secundă.",
+                          origin: "Se zice că a fost creat de zeul destinului, care a lăsat-o pe pământ ca o amintire a puterii sale." },
+                        { name: "Relicva Reîncarnării", skill: "Reîncarnare", cost: "3 Comori", imageUrl: "images/items/relicva-reincarnarii.jpg",
+                          description: "O amuletă străveche. Are o piatră care se activează doar atunci când este ținută în mână de o persoană care a murit.",
+                          origin: "Se zice că a fost creat de o vrăjitoare care nu accepta moartea. A fost găsit într-un cimitir, alături de mormântul vrăjitoarei." },
+                        { name: "Cureaua de Transformare", skill: "Transformare", cost: "3 Comori", imageUrl: "images/items/cureaua-de-transformare.jpg",
+                          description: "O centură de piele. Oricine o poartă se poate transforma în orice animal." ,
+                          origin: "A fost creat de un vânător care se lupta cu monștrii. " }
+                    ],
+                    potions: [
+                        // Căi de imagine pentru poțiuni
+                        { name: "Poțiune Astrală", skill: "Mers Astral", cost: "1 Comoară", imageUrl: "images/items/potiune-astrala.jpg",
+                          description: "Un lichid magic. Îți permite să treci prin obiecte, dar pentru o scurtă perioadă de timp.",
+                          origin: "A fost creată de un alchimist care a vrut să ajungă în lumea astrală, dar nu a reușit. " },
+                        { name: "Poțiune Blitz", skill: "Atac Blitz", cost: "1 Comoară", imageUrl: "images/items/potiune-blitz.jpg",
+                          description: "O poțiune care te face rapid. Îți permite să te deplasezi cu viteza luminii, dar doar pentru o secundă.",
+                          origin: "A fost creată de un alchimist care a vrut să devină cel mai rapid om din lume, dar nu a reușit." },
+                        { name: "Poțiune de Schimb Magic", skill: "Schimb Magic", cost: "1 Comoară", imageUrl: "images/items/potiune-de-schimb-magic.jpg",
+                          description: "O poțiune care permite schimbul magic. Îți permite să schimbi obiecte cu o altă persoană. " ,
+                          origin: "A fost creată de un alchimist care a vrut să schimbe locul cu un rege, dar nu a reușit." },
+                        { name: "Poțiune de Protector", skill: "Protector", cost: "1 Comoară", imageUrl: "images/items/potiune-de-protector.jpg",
+                          description: "O poțiune care te apără de monștri. Îți oferă un scut de protecție împotriva monștrilor." ,
+                          origin: "A fost creată de un alchimist care a vrut să devină cel mai puternic om din lume, dar nu a reușit." },
+                        { name: "Poțiune de Sprint", skill: "Sprint", cost: "1 Comoară", imageUrl: "images/items/potiune-de-sprint.jpg",
+                          description: "O poțiune care te face să alergi. Îți oferă o viteză de alergare de necrezut, dar doar pentru o scurtă perioadă de timp.",
+                          origin: "A fost creată de un alchimist care a vrut să alerge mai repede decât vântul, dar nu a reușit." }
+                    ],
+                    treasures: [
+                        { name: "Cufăr cu Nestemate", from: "Balaur" },
+                        { name: "Pergament de Foc", from: "Pricolici Vrăjit" },
+                        { name: "Baros", from: "Știma Apelor" },
+                        { name: "Baltag", from: "Zmeu Spadasin" },
+                        { name: "Lopată", from: "Urs" },
+                        { name: "Cheie", from: "Moroi" },
+                        { name: "Pergament de Apă", from: "Strigoi" },
+                        { name: "Pergament de Viteză", from: "Solomonar" },
+                        { name: "Pergament de Portal Vindecător", from: "Nălucă" },
+                        { name: "Pumnal", from: "Spiriduș" }
+                    ]
+                },
+                heroes: [
+                    // Căi de imagine pentru eroi
+                    { name: "Bibi, Preoteasa", imageUrl: "images/heroes/bibi-preoteasa.jpg", skills: [ { name: "Darul Vindecării", desc: "Cheltuie o acțiune și aruncă un pergament pentru a întoarce un jeton HP pentru tine sau un erou de pe piesa ta." }, { name: "Imaculată", desc: "Nu poate fi supusă Blestemului." } ] },
+                    { name: "Hugo, Druidul", imageUrl: "images/heroes/hugo-druidul.jpg", skills: [ { name: "Stăpânul Bestiilor", desc: "+1 la Forță pentru fiecare monstru de tip animal (Urs) colectat." }, { name: "Avânt", desc: "+1 la Forță dacă te-ai mutat peste o piesă înainte de a ataca un monstru deja plasat." } ] }
+                ],
+                mapTiles: [
+                    { name: "Piesa de Start", desc: "Răscruce cu Portal Vindecător.", count: 1, type: 'special' },
+                    { name: "Cale Dreaptă", desc: "Un coridor simplu.", count: 4, type: 'cale' },
+                    { name: "Cale Dreaptă cu Poartă de Teleport", desc: "Permite teleportarea.", count: 4, type: 'cale' },
+                    { name: "Cale Curbată", desc: "O cotitură în labirint.", count: 4, type: 'cale' },
+                    { name: "Cale Curbată cu Portal Vindecător", desc: "Oferă vindecare.", count: 2, type: 'special' },
+                    { name: "Cale Curbată cu Turnul Alchimistului", desc: "Schimbi 1 Comoară pentru 1 Poțiune.", count: 2, type: 'special' },
+                    { name: "Cruce de Trei Căi", desc: "O intersecție în T.", count: 5, type: 'intersecție' },
+                    { name: "Cruce de Patru Căi", desc: "O intersecție în cruce.", count: 5, type: 'intersecție' },
+                    { name: "Cruce de Patru Căi cu Arenă", desc: "Loc special pentru dueluri.", count: 1, type: 'special' },
+                    { name: "Cruce de Patru Căi cu Blestem", desc: "Poate aplica un blestem.", count: 2, type: 'special' },
+                    { name: "Cameră Dreaptă", desc: "O încăpere simplă.", count: 13, type: 'cameră' },
+                    { name: "Cameră Dreaptă cu Vizuină", desc: "Adaugă +1 Forță monștrilor de pe această piesă.", count: 5, type: 'cameră' },
+                    { name: "Cameră Curbată", desc: "O încăpere curbată.", count: 5, type: 'cameră' },
+                    { name: "Cameră Curbată cu Vizuină", desc: "Adaugă +1 Forță monștrilor de pe această piesă.", count: 4, type: 'cameră' },
+                    { name: "Cameră cu Cruce de Trei Căi", desc: "O încăpere în formă de T.", count: 13, type: 'cameră' },
+                    { name: "Cameră cu Cruce de Patru Căi", desc: "O încăpere în formă de cruce.", count: 14, type: 'cameră' },
+                ],
+                tokens: {
+                    monsters: 60,
+                    traps: 14,
+                }
+            };
+
+            const mainContent = document.getElementById('main-content');
+            const navLinks = document.querySelectorAll('.nav-link');
+            const modal = document.getElementById('modal');
+            const modalContent = document.getElementById('modal-content-inner');
+
+            const views = {
+                prezentare: `
+                    <h2 class="text-4xl font-bold font-title text-gray-800 mb-4">Bun venit în Belșugul Stropselii!</h2>
+                    <p class="text-lg text-gray-600 mb-8 leading-relaxed">Acesta este un ghid interactiv pentru jocul de societate **Belșugul Stropselii**. Explorează catacombe pline de pericole, înfruntă monștri din folclorul românesc și adună comori neprețuite. Folosește meniul din stânga pentru a naviga prin Bestiar, Vistierie, Eroi și Reguli.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <h3 class="text-2xl font-bold font-title text-gray-700 mb-4">Distribuția Monștrilor</h3>
+                            <p class="text-gray-600 mb-4">O privire rapidă asupra puterii creaturilor ce pândesc în adâncuri. Fii pregătit pentru orice!</p>
+                            <div class="chart-container"><canvas id="monsterStrengthChart"></canvas></div>
+                        </div>
+                        <div>
+                            <h3 class="text-2xl font-bold font-title text-gray-700 mb-4">Compoziția Jetoanelor</h3>
+                            <p class="text-gray-600 mb-4">Nu toți pereții ascund monștri. Labirintul este plin de capcane, dar și de comori pentru cei curajoși.</p>
+                            <div class="chart-container"><canvas id="tokenDistributionChart"></canvas></div>
+                        </div>
+                    </div>
+                `,
+                bestiar: `
+                    <h2 class="text-4xl font-bold font-title text-gray-800 mb-2">Bestiar</h2>
+                    <p class="text-lg text-gray-600 mb-8">Creaturile ce bântuie catacombele. Apasă pe un card pentru mai multe detalii.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                        ${data.monsters.map(m => `
+                            <div class="card monster-card" data-name="${m.name}" data-strength="${m.strength}" data-treasure="${m.treasure}" data-type="${m.type}">
+                                <div class="flex items-center mb-4">
+                                    <img class="w-20 h-20 rounded-full object-cover mr-4 border-2 border-[#D4A373]" src="${m.imageUrl}" alt="${m.name}" />
+                                    <h3 class="text-xl font-bold text-gray-800">${m.name}</h3>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <p class="text-gray-500">Forță: <span class="text-red-600 font-bold">${m.strength}</span></p>
+                                    <p class="text-gray-500">Recompensă: ${m.treasure}</p>
+                                </div>
+                                ${m.curse ? `<p class="text-sm text-purple-600 mt-1">Efect: ${m.curse}</p>` : ''}
+                                <p class="text-sm text-gray-400 mt-4">Cantitate: ${m.count}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                `,
+                vistierie: `
+                    <h2 class="text-4xl font-bold font-title text-gray-800 mb-2">Vistierie</h2>
+                    <p class="text-lg text-gray-600 mb-8">Comorile, armele și artefactele ce pot fi găsite. Unele te ajută, altele... mai puțin.</p>
+                    <div>
+                        <h3 class="text-2xl font-bold font-title text-gray-700 mb-4">Obiecte Magice</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                            ${data.items.magic.map(i => `
+                                <div class="card item-card" data-type="magic" data-name="${i.name}">
+                                    <div class="flex items-center mb-4">
+                                        <img class="w-16 h-16 rounded-full object-cover mr-4 border-2 border-[#D4A373]" src="${i.imageUrl}" alt="${i.name}" />
+                                        <h4 class="text-xl font-bold text-gray-800">${i.name}</h4>
+                                    </div>
+                                    <p class="text-gray-600 mt-2">${i.bonus || ''}</p>
+                                    <p class="text-blue-600 mt-1">Abilitate: ${i.skill}</p>
+                                    <p class="text-sm text-gray-500 mt-4">Cost: ${i.cost}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <h3 class="text-2xl font-bold font-title text-gray-700 mb-4">Poțiuni</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            ${data.items.potions.map(p => `
+                                <div class="card item-card" data-type="potion" data-name="${p.name}">
+                                    <div class="flex items-center mb-4">
+                                        <img class="w-16 h-16 rounded-full object-cover mr-4 border-2 border-[#D4A373]" src="${p.imageUrl}" alt="${p.name}" />
+                                        <h4 class="text-xl font-bold text-gray-800">${p.name}</h4>
+                                    </div>
+                                    <p class="text-green-600 mt-1">Abilitate de unică folosință: ${p.skill}</p>
+                                    <p class="text-sm text-gray-500 mt-4">Cost: ${p.cost}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `,
+                eroi: `
+                    <h2 class="text-4xl font-bold font-title text-gray-800 mb-2">Eroi</h2>
+                    <p class="text-lg text-gray-600 mb-8">Aventurierii curajoși (sau nebuni) ce îndrăznesc să intre în labirint.</p>
+                    <div class="space-y-8">
+                        ${data.heroes.map(h => `
+                            <div class="card">
+                                <div class="flex items-center mb-4">
+                                    <img class="w-20 h-20 rounded-full object-cover mr-4 border-2 border-[#D4A373]" src="${h.imageUrl}" alt="${h.name}" />
+                                    <h3 class="text-2xl font-bold text-gray-800">${h.name}</h3>
+                                </div>
+                                <div class="space-y-3">
+                                    ${h.skills.map(s => `
+                                        <div>
+                                            <h4 class="font-semibold text-gray-700">${s.name}</h4>
+                                            <p class="text-gray-600">${s.desc}</p>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `,
+                reguli: `
+                    <h2 class="text-4xl font-bold font-title text-gray-800 mb-8">Reguli de Bază</h2>
+                    <div class="space-y-6 text-gray-700 leading-relaxed">
+                        <div>
+                            <h3 class="text-2xl font-bold font-title text-gray-700 mb-2">Scopul Jocului</h3>
+                            <p>Scopul principal este să aduni cât mai multe comori și să supraviețuiești pericolelor, până când o condiție de final de joc este îndeplinită (de obicei, înfrângerea Balaurului).</p>
+                        </div>
+                        <div>
+                            <h3 class="text-2xl font-bold font-title text-gray-700 mb-2">Desfășurarea unei Ture</h3>
+                            <ul class="list-disc list-inside space-y-2">
+                                <li>Poți muta pionul tău până la <strong>3 spații</strong>.</li>
+                                <li>Dacă te muți pe un spațiu neexplorat, tragi o piesă de hartă nouă.</li>
+                                <li>Dacă întâlnești un monstru, trebuie să te lupți imediat.</li>
+                                <li>Poți folosi acțiuni specifice pieselor de hartă (ex: Turnul Alchimistului).</li>
+                                <li>Poți folosi obiecte, pergamente sau abilități.</li>
+                                <li>Poți sacrifica o mutare pentru a declanșa o <strong>Pățanie</strong>.</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h3 class="text-2xl font-bold font-title text-gray-700 mb-2">Lupta</h3>
+                            <ul class="list-disc list-inside space-y-2">
+                                <li>Forța ta este rezultatul de pe <strong>două zaruri</strong> + bonusurile de la arme și abilități.</li>
+                                <li>Dacă forța ta este egală sau mai mare decât a monstrului, câștigi și iei recompensa.</li>
+                                <li>Dacă forța ta este mai mică, pierzi.</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h3 class="text-2xl font-bold font-title text-gray-700 mb-2">Sistemul de Sănătate (HP)</h3>
+                            <p>Această secțiune este în dezvoltare. Regulile pentru pierderea și recuperarea HP-ului, precum și consecințele ajungerii la 0 HP, trebuie definite.</p>
+                        </div>
+                        <div>
+                            <h3 class="text-2xl font-bold font-title text-gray-700 mb-2">Blesteme</h3>
+                            <p>Un erou blestemat nu poate folosi abilitățile Obiectelor Magice sau Poțiunilor. Modul exact de a primi și de a scăpa de blesteme trebuie clarificat.</p>
+                        </div>
+                    </div>
+                `,
+                harta: `
+                    <h2 class="text-4xl font-bold font-title text-gray-800 mb-2">Harta Labirintului</h2>
+                    <p class="text-lg text-gray-600 mb-8">Piesele ce formează catacombele. Fiecare ascunde oportunități sau pericole.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                        ${data.mapTiles.map(t => `
+                            <div class="card">
+                                <h3 class="text-xl font-bold text-gray-800">${t.name}</h3>
+                                <p class="text-gray-600 mt-2">${t.desc}</p>
+                                <p class="text-sm text-gray-400 mt-4">Cantitate: ${t.count}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                `,
+            };
+
+            function renderView(viewName) {
+                mainContent.innerHTML = views[viewName];
+                if (viewName === 'prezentare') {
+                    renderCharts();
+                }
+            }
+
+            function renderCharts() {
+                const monsterStrengthCtx = document.getElementById('monsterStrengthChart')?.getContext('2d');
+                if(monsterStrengthCtx) {
+                    const strengthData = data.monsters.reduce((acc, m) => {
+                        acc[m.strength] = (acc[m.strength] || 0) + m.count;
+                        return acc;
+                    }, {});
+                    new Chart(monsterStrengthCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: Object.keys(strengthData).sort((a,b) => a-b),
+                            datasets: [{
+                                label: 'Număr de Monștri',
+                                data: Object.values(strengthData),
+                                backgroundColor: '#D4A373',
+                                borderColor: '#A97C50',
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            indexAxis: 'y',
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: { x: { grid: { display: false } }, y: { grid: { display: false } } }
+                        }
+                    });
+                }
+
+                const tokenDistributionCtx = document.getElementById('tokenDistributionChart')?.getContext('2d');
+                if(tokenDistributionCtx) {
+                    new Chart(tokenDistributionCtx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Monștri', 'Capcane/Comori Încuiate'],
+                            datasets: [{
+                                data: [data.tokens.monsters, data.tokens.traps],
+                                backgroundColor: ['#6B4F4F', '#EFEAE0'],
+                                borderColor: ['#FFFFFF'],
+                                borderWidth: 2
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    position: 'bottom',
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+
+            function handleNavigation(e) {
+                if (e.target.tagName === 'A' || e.target.closest('a')) {
+                    e.preventDefault();
+                    const link = e.target.closest('a');
+                    const viewName = link.getAttribute('href').substring(1);
+                    
+                    navLinks.forEach(navLink => navLink.classList.remove('active'));
+                    link.classList.add('active');
+                    
+                    renderView(viewName);
+                }
+            }
+            
+            function showModal(content) {
+                modalContent.innerHTML = content;
+                modal.classList.add('visible');
+            }
+
+            function hideModal() {
+                modal.classList.remove('visible');
+            }
+
+            function handleCardClick(e) {
+                const card = e.target.closest('.card');
+                if (!card) return;
+
+                if (card.classList.contains('monster-card')) {
+                    const monsterName = card.dataset.name;
+                    const monster = data.monsters.find(m => m.name === monsterName);
+                    if (monster) {
+                        const content = `
+                            <h3 class="text-3xl font-bold font-title text-gray-800 mb-4">${monster.name}</h3>
+                            <div class="flex flex-col items-center mb-4">
+                                <img class="w-48 h-48 rounded-full object-cover mb-4 border-4 border-[#D4A373]" src="${monster.imageUrl}" alt="${monster.name}" />
+                                <p><strong>Forță:</strong> <span class="text-red-600 font-bold text-lg">${monster.strength}</span></p>
+                                <p><strong>Recompensă:</strong> ${monster.treasure}</p>
+                                ${monster.curse ? `<p><strong>Efect Special:</strong> <span class="text-purple-600">${monster.curse}</span></p>` : ''}
+                                <p><strong>Tip:</strong> ${monster.type}</p>
+                                <p><strong>Cantitate în joc:</strong> ${monster.count}</p>
+                            </div>
+                            <div class="mt-6 border-t border-gray-200 pt-4">
+                                <p class="text-lg font-semibold text-gray-700">Descriere:</p>
+                                <p class="text-gray-600 mt-2">${monster.description}</p>
+                                <p class="text-lg font-semibold text-gray-700 mt-4">Curiozitate:</p>
+                                <p class="text-gray-600 mt-2">${monster.funFact}</p>
+                            </div>
+                        `;
+                        showModal(content);
+                    }
+                } else if (card.classList.contains('item-card')) {
+                    const itemName = card.dataset.name;
+                    const itemType = card.dataset.type;
+                    const item = (itemType === 'magic')
+                        ? data.items.magic.find(i => i.name === itemName)
+                        : data.items.potions.find(i => i.name === itemName);
+
+                    if(item) {
+                        showModal(`
+                            <h3 class="text-3xl font-bold font-title text-gray-800 mb-4">${item.name}</h3>
+                            <div class="flex flex-col items-center mb-4">
+                                <img class="w-48 h-48 rounded-full object-cover mb-4 border-4 border-[#D4A373]" src="${item.imageUrl}" alt="${item.name}" />
+                            </div>
+                            ${item.bonus ? `<p><strong>Bonus:</strong> ${item.bonus}</p>` : ''}
+                            <p><strong>Abilitate:</strong> ${item.skill}</p>
+                            <p><strong>Cost:</strong> ${item.cost}</p>
+                             <div class="mt-6 border-t border-gray-200 pt-4">
+                                <p class="text-lg font-semibold text-gray-700">Descriere:</p>
+                                <p class="text-gray-600 mt-2">${item.description}</p>
+                                <p class="text-lg font-semibold text-gray-700 mt-4">Origine:</p>
+                                <p class="text-gray-600 mt-2">${item.origin}</p>
+                            </div>
+                        `);
+                    }
+                }
+            }
+
+            document.getElementById('main-nav').addEventListener('click', handleNavigation);
+            mainContent.addEventListener('click', handleCardClick);
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    hideModal();
+                }
+            });
+            
+            renderView('prezentare');
+        })();
+    </script>
+</body>
+</html>
